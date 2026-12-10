@@ -201,7 +201,10 @@ void FastLioFilter::standard_pcl_cbk(const sensor_msgs::PointCloud2::ConstPtr &m
     lidar_buffer.push_back(ptr);
     time_buffer.push_back(msg->header.stamp.toSec());
     last_timestamp_lidar = msg->header.stamp.toSec();
-    s_plot11[scan_count] = omp_get_wtime() - preprocess_start_time;
+    // s_plot11 holds MAXN entries and scan_count grows for as long as LIO runs
+    // (~20 h at 10 Hz): never write past the end of the buffer.
+    if (scan_count < static_cast<int>(s_plot11.size()))
+        s_plot11[scan_count] = omp_get_wtime() - preprocess_start_time;
     mtx_buffer.unlock();
     sig_buffer.notify_all();
 }
@@ -235,7 +238,10 @@ void FastLioFilter::livox_pcl_cbk(const livox_ros_driver2::CustomMsg::ConstPtr &
     lidar_buffer.push_back(ptr);
     time_buffer.push_back(last_timestamp_lidar);
     
-    s_plot11[scan_count] = omp_get_wtime() - preprocess_start_time;
+    // s_plot11 holds MAXN entries and scan_count grows for as long as LIO runs
+    // (~20 h at 10 Hz): never write past the end of the buffer.
+    if (scan_count < static_cast<int>(s_plot11.size()))
+        s_plot11[scan_count] = omp_get_wtime() - preprocess_start_time;
     mtx_buffer.unlock();
     sig_buffer.notify_all();
 }
